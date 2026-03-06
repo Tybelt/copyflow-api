@@ -19,6 +19,10 @@ const pool = new Pool({
   idleTimeoutMillis: 30000,
 });
 
+pool.on('error', (err) => {
+  console.error('Unexpected PG pool error:', err);
+});
+
 async function query(sql, params = []) {
   const client = await pool.connect();
   try {
@@ -32,9 +36,31 @@ async function query(sql, params = []) {
 app.get('/api/health', async (_req, res) => {
   try {
     const rows = await query('select now() as server_time');
-    res.json({ ok: true, serverTime: rows[0].server_time });
+    res.json({
+      ok: true,
+      serverTime: rows[0].server_time,
+      config: {
+        host: process.env.PGHOST || null,
+        port: process.env.PGPORT || null,
+        database: process.env.PGDATABASE || null,
+        user: process.env.PGUSER || null,
+        passwordSet: Boolean(process.env.PGPASSWORD),
+      },
+    });
   } catch (error) {
-    res.status(500).json({ ok: false, error: error.message });
+    console.error('health error', error);
+    res.status(500).json({
+      ok: false,
+      error: String(error?.message || error),
+      code: error?.code || null,
+      config: {
+        host: process.env.PGHOST || null,
+        port: process.env.PGPORT || null,
+        database: process.env.PGDATABASE || null,
+        user: process.env.PGUSER || null,
+        passwordSet: Boolean(process.env.PGPASSWORD),
+      },
+    });
   }
 });
 
@@ -56,9 +82,15 @@ app.get('/api/top-wallets', async (req, res) => {
       `,
       [limit]
     );
+
     res.json({ ok: true, count: rows.length, data: rows });
   } catch (error) {
-    res.status(500).json({ ok: false, error: error.message });
+    console.error('top-wallets error', error);
+    res.status(500).json({
+      ok: false,
+      error: String(error?.message || error),
+      code: error?.code || null,
+    });
   }
 });
 
@@ -90,7 +122,12 @@ app.get('/api/trust-trends', async (req, res) => {
 
     res.json({ ok: true, count: rows.length, data: rows });
   } catch (error) {
-    res.status(500).json({ ok: false, error: error.message });
+    console.error('trust-trends error', error);
+    res.status(500).json({
+      ok: false,
+      error: String(error?.message || error),
+      code: error?.code || null,
+    });
   }
 });
 
@@ -115,7 +152,12 @@ app.get('/api/recent-trades', async (req, res) => {
 
     res.json({ ok: true, count: rows.length, data: rows });
   } catch (error) {
-    res.status(500).json({ ok: false, error: error.message });
+    console.error('recent-trades error', error);
+    res.status(500).json({
+      ok: false,
+      error: String(error?.message || error),
+      code: error?.code || null,
+    });
   }
 });
 
@@ -137,7 +179,12 @@ app.get('/api/market-mix', async (req, res) => {
 
     res.json({ ok: true, count: rows.length, data: rows });
   } catch (error) {
-    res.status(500).json({ ok: false, error: error.message });
+    console.error('market-mix error', error);
+    res.status(500).json({
+      ok: false,
+      error: String(error?.message || error),
+      code: error?.code || null,
+    });
   }
 });
 
@@ -153,7 +200,12 @@ app.get('/api/system-stats', async (_req, res) => {
 
     res.json({ ok: true, data: rows[0] || null });
   } catch (error) {
-    res.status(500).json({ ok: false, error: error.message });
+    console.error('system-stats error', error);
+    res.status(500).json({
+      ok: false,
+      error: String(error?.message || error),
+      code: error?.code || null,
+    });
   }
 });
 
